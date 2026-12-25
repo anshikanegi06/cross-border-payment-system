@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SmartCross Dashboard</title>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f3f6fb;color:#1f2937}
+header{background:#142b52;color:white;padding:22px 6%}
+header h1{margin:0}
+main{max-width:1100px;margin:25px auto;padding:0 16px}
+.card{background:white;padding:22px;margin-bottom:20px;border-radius:12px;box-shadow:0 3px 12px #0001}
+h2{color:#142b52;margin-top:0}
+label{display:block;margin:12px 0 6px;font-weight:bold}
+input,select{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:6px}
+button{padding:11px 16px;margin:12px 6px 0 0;background:#1764d8;color:white;border:0;border-radius:6px;cursor:pointer}
+button:hover{background:#104ca8}
+button:disabled{opacity:.5;cursor:not-allowed}
+.secondary{background:#334155}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
+.stat{background:#eaf1fc;padding:18px;border-radius:9px}
+.stat p{margin-bottom:0;font-size:22px;font-weight:bold}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;margin-top:15px;min-width:650px}
+th,td{border:1px solid #e2e8f0;padding:10px;text-align:left}
+th{background:#eaf1fc}
+.result{overflow-x:auto;margin-top:14px}
+.note{font-size:13px;color:#64748b}
+[hidden]{display:none!important}
+.message{margin-top:12px;overflow-wrap:anywhere}
+.wallet-card{background:#e1edff;border:1px solid #c4d9ff;padding:20px;border-radius:10px;margin-bottom:18px}
+.wallet-card p{font-size:28px;font-weight:bold;margin:8px 0;color:#142b52}
+.quote-card{background:#f0f7ff;border:1px solid #cbdffb;padding:16px;border-radius:8px;line-height:1.8}
+.quote-card strong{color:#142b52}
+</style>
+</head>
+
+<body>
+<header>
+<h1>SmartCross</h1>
+<p>Cross-Border Payments, Smarter</p>
+<p>International Payment &amp; Currency Conversion Simulation</p>
+</header>
+
+<main>
+<section class="card" id="authCard">
+<h2>Account Access</h2>
+
+<form id="loginForm">
+<h3>Login</h3>
+<label for="loginEmail">Email</label>
+<input type="email" id="loginEmail" required>
+
+<label for="loginPassword">Password</label>
+<input type="password" id="loginPassword" required>
+
+<button type="submit">Login</button>
+<button type="button" class="secondary" id="showRegister">Create Account</button>
+</form>
+
+<form id="registerForm" hidden>
+<h3>Register</h3>
+<label for="registerName">Full Name</label>
+<input id="registerName" required>
+
+<label for="registerEmail">Email</label>
+<input type="email" id="registerEmail" required>
+
+<label for="registerPassword">Password (minimum 8 characters)</label>
+<input type="password" id="registerPassword" minlength="8" required>
+
+<button type="submit">Register</button>
+<button type="button" class="secondary" id="showLogin">Back to Login</button>
+</form>
+
+<div id="authMessage" class="message" aria-live="polite"></div>
+
+<div id="userBar" hidden>
+<p id="welcome"></p>
+<button type="button" id="logoutButton" class="secondary">Logout</button>
+</div>
+
+<p class="note">Academic simulation only. No real money is transferred.</p>
+</section>
+
+<div id="app" hidden>
+
+<section class="card">
+<h2>Dashboard</h2>
+
+<div class="wallet-card">
+<strong>Available Wallet Balance</strong>
+<p id="walletBalance">Loading...</p>
+<span class="note">Demo wallet balance in Indian Rupees</span>
+</div>
+
+<div class="stats">
+<div class="stat">Total Transactions<p id="totalTransactions">0</p></div>
+<div class="stat">Completed Payments<p id="completedTransactions">0</p></div>
+<div class="stat">Pending Payments<p id="pendingTransactions">0</p></div>
+<div class="stat">Total INR Requested<p id="totalAmount">₹0.00</p></div>
+</div>
+
+<button type="button" id="refreshDashboard">Refresh Dashboard</button>
+</section>
+
+<section class="card">
+<h2>International Payment</h2>
+
+<form id="paymentForm">
+<label for="amount">Amount in INR (₹)</label>
+<input type="number" id="amount" min="0.01" max="100000" step="0.01" required>
+
+<label for="currency">Destination Currency</label>
+<select id="currency" required>
+<option value="USD">USD - US Dollar</option>
+<option value="EUR">EUR - Euro</option>
+<option value="GBP">GBP - British Pound</option>
+<option value="AED">AED - UAE Dirham</option>
+<option value="CAD">CAD - Canadian Dollar</option>
+<option value="AUD">AUD - Australian Dollar</option>
+</select>
+
+<button type="button" id="quoteButton" class="secondary">Preview Conversion</button>
+<button type="submit" id="submitButton">Confirm Simulated Payment</button>
+</form>
+
+<div id="quoteResult" class="result" aria-live="polite"></div>
+<div id="paymentResult" class="result" aria-live="polite"></div>
+</section>
+
+<section class="card">
+<h2>Transaction History</h2>
+
+<label for="searchId">Search by Transaction ID</label>
+<input id="searchId" placeholder="Enter transaction ID">
+
+<label for="statusFilter">Filter by Status</label>
+<select id="statusFilter">
+<option value="">All Statuses</option>
+<option value="COMPLETED">Completed</option>
+<option value="PENDING">Pending</option>
+<option value="PROCESSING">Processing</option>
+<option value="FAILED">Failed</option>
+</select>
+
+<label for="currencyFilter">Filter by Currency</label>
+<select id="currencyFilter">
+<option value="">All Currencies</option>
+<option value="USD">USD</option>
+<option value="EUR">EUR</option>
+<option value="GBP">GBP</option>
+<option value="AED">AED</option>
+<option value="CAD">CAD</option>
+<option value="AUD">AUD</option>
+</select>
+
+<button type="button" id="historyButton">Load History</button>
+<button type="button" id="clearFilters" class="secondary">Clear Filters</button>
+
+<div id="historyMessage" class="message" aria-live="polite"></div>
+<div id="historyResult" class="result"></div>
+</section>
+
+<section class="card">
+<h2>Payment Receipt</h2>
+<p>Select a transaction from the history table, then download its PDF receipt.</p>
+<div id="receiptDetails">No transaction selected.</div>
+<button type="button" id="downloadReceipt" disabled>Download Receipt (.pdf)</button>
+<div id="receiptMessage" class="message" aria-live="polite"></div>
+</section>
+
+</div>
+</main>
+
+<footer style="text-align:center;padding:20px;color:#64748b">
+SmartCross | Academic Project | Simulation Only
+</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+
+let currentUser = null;
+let transactions = [];
+let selectedTransaction = null;
+
+function message(id, text, error = false) {
+    $(id).textContent = text;
+    $(id).style.color = error ? "#b91c1c" : "#166534";
+}
+
+async function api(url, options = {}) {
+    const response = await fetch(url, {
+        ...options,
+        credentials: "same-origin",
+        headers: {
+            ...(options.body ? {"Content-Type": "application/json"} : {}),
+            ...(options.headers || {})
+        }
+    });
+
+    let data;
+
+    try {
+        data = await response.json();
+    } catch (_) {
+        throw new Error("Invalid server response. Please try again.");
+    }
+
+    if (!response.ok) {
+        throw new Error(data.error || "Request failed.");
+    }
+
+    return data;
+}
+
+function setLoggedIn(user) {
+    currentUser = user;
+
+    $("loginForm").hidden = true;
+    $("registerForm").hidden = true;
+    $("userBar").hidden = false;
+    $("welcome").textContent = "Welcome, " + user.full_name;
+    $("app").hidden = false;
+
+    loadHistory();
+    loadWallet();
+}
+
+function setLoggedOut() {
+    currentUser = null;
+    transactions = [];
+    selectedTransaction = null;
+
+    $("loginForm").hidden = false;
+    $("registerForm").hidden = true;
+    $("userBar").hidden = true;
+    $("app").hidden = true;
+
+    $("historyResult").replaceChildren();
+    $("paymentResult").replaceChildren();
+    $("quoteResult").replaceChildren();
+    $("historyMessage").textContent = "";
+    $("receiptMessage").textContent = "";
+    $("receiptDetails").textContent = "No transaction selected.";
+    $("downloadReceipt").disabled = true;
+    $("walletBalance").textContent = "Login to view balance";
+
+    renderDashboard();
+}
+
+async function loadWallet() {
+    try {
+        const wallet = await api("/api/wallet");
+
+        $("walletBalance").textContent =
+            wallet.currency + " " +
+            Number(wallet.balance).toLocaleString("en-IN", {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+    } catch (error) {
+        $("walletBalance").textContent = "Unavailable";
+        console.error("Wallet error:", error.message);
+    }
+}
+
+$("showRegister").onclick = () => {
+    $("loginForm").hidden = true;
+    $("registerForm").hidden = false;
+    message("authMessage", "");
+};
+
+$("showLogin").onclick = () => {
+    $("registerForm").hidden = true;
+    $("loginForm").hidden = false;
+    message("authMessage", "");
+};
+
+$("loginForm").onsubmit = async event => {
+    event.preventDefault();
+
+    try {
+        const data = await api("/api/login", {
+            method: "POST",
+            body: JSON.stringify({
+                email: $("loginEmail").value,
+                password: $("loginPassword").value
+            })
+        });
+
+        $("loginForm").reset();
+        message("authMessage", "Login successful.");
+        setLoggedIn(data.user);
+
+    } catch (error) {
+        message("authMessage", error.message, true);
+    }
+};
+
+$("registerForm").onsubmit = async event => {
+    event.preventDefault();
+
+    try {
+        const data = await api("/api/register", {
+            method: "POST",
+            body: JSON.stringify({
+                full_name: $("registerName").value,
+                email: $("registerEmail").value,
+                password: $("registerPassword").value
+            })
+        });
+
+        $("registerForm").reset();
+        message("authMessage", "Account created successfully.");
+        setLoggedIn(data.user);
+
+    } catch (error) {
+        message("authMessage", error.message, true);
+    }
+};
+
+$("logoutButton").onclick = async () => {
+    try {
+        await api("/api/logout", {method: "POST"});
+        setLoggedOut();
+        message("authMessage", "Logged out successfully.");
+
+    } catch (error) {
+        message("authMessage", error.message, true);
+    }
+};
+
+function formatMoney(value) {
+    return Number(value).toLocaleString("en-IN", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    });
+}
+
+function renderQuote(q) {
+    const output = $("quoteResult");
+    output.replaceChildren();
+
+    const card = document.createElement("div");
+    card.className = "quote-card";
+
+    const heading = document.createElement("strong");
+    heading.textContent = "Conversion Preview";
+    card.appendChild(heading);
+
+    const details = [
+        ["Amount", "INR " + formatMoney(q.source_amount)],
+        ["Transaction Fee (1%)", "INR " + formatMoney(q.fee)],
+        ["Exchange Rate", "1 INR = " + Number(q.exchange_rate).toPrecision(7) +
+            " " + q.destination_currency],
+        ["You Receive", q.destination_currency + " " + formatMoney(q.converted_amount)],
+        ["Rate Date", q.rate_date || q.rate_updated_at || "Not provided"]
+    ];
+
+    details.forEach(([label, value]) => {
+        const line = document.createElement("div");
+        const strong = document.createElement("strong");
+        strong.textContent = label + ": ";
+        line.appendChild(strong);
+        line.appendChild(document.createTextNode(value));
+        card.appendChild(line);
+    });
+
+    const note = document.createElement("p");
+    note.className = "note";
+    note.textContent =
+        "Rates are indicative and may change. This is an academic simulation, not a real payment.";
+    card.appendChild(note);
+
+    output.appendChild(card);
+}
+
+$("quoteButton").onclick = async () => {
+    const amount = Number($("amount").value);
+
+    if (!Number.isFinite(amount) || amount <= 0 || amount > 100000) {
+        message("quoteResult",
+            "Enter an amount greater than zero and at most INR 100,000.", true);
+        return;
+    }
+
+    $("quoteButton").disabled = true;
+    message("quoteResult", "Fetching exchange rate...");
+
+    try {
+        const data = await api("/api/quote", {
+            method: "POST",
+            body: JSON.stringify({
+                amount,
+                destination_currency: $("currency").value
+            })
+        });
+
+        renderQuote(data.quote);
+
+    } catch (error) {
+        message("quoteResult", error.message, true);
+
+    } finally {
+        $("quoteButton").disabled = false;
+    }
+};
+
+$("paymentForm").onsubmit = async event => {
+    event.preventDefault();
+
+    $("submitButton").disabled = true;
+    message("paymentResult", "Creating simulated payment...");
+
+    try {
+        const data = await api("/api/payment", {
+            method: "POST",
+            body: JSON.stringify({
+                amount: Number($("amount").value),
+                destination_currency: $("currency").value
+            })
+        });
+
+        const transactionId = data.transaction_id;
+        let status = data.status || "PENDING";
+        let note = "Payment request saved.";
+
+        try {
+            const scheduled = await api("/api/schedule-payments", {
+                method: "POST",
+                body: JSON.stringify({})
+            });
+
+            if (scheduled.count > 0) {
+                status = "COMPLETED";
+                note = "Simulation completed.";
+            }
+        } catch (error) {
+            note = "Payment saved, but processing needs to be retried.";
+        }
+
+        const p = data.payment;
+
+        $("paymentResult").textContent =
+            `Transaction #${transactionId} | ${status} | INR ${p.source_amount} → ${p.destination_currency} ${p.converted_amount}. ${note} No real money transferred.`;
+
+        $("paymentForm").reset();
+
+        await loadHistory();
+        await loadWallet();
+
+        const createdTransaction = transactions.find(
+            t => Number(t.transaction_id) === Number(transactionId)
+        );
+
+        if (createdTransaction) {
+            selectReceipt(createdTransaction);
+        }
+
+    } catch (error) {
+        message("paymentResult", error.message, true);
+
+    } finally {
+        $("submitButton").disabled = false;
+    }
+};
+
+async function loadHistory() {
+    if (!currentUser) return;
+
+    $("historyResult").textContent = "Loading...";
+    message("historyMessage", "");
+
+    try {
+        const data = await api("/api/transactions/" + currentUser.user_id);
+
+        transactions = Array.isArray(data) ? data : data.transactions;
+
+        if (!Array.isArray(transactions)) {
+            throw new Error("Invalid history response.");
+        }
+
+        renderHistory();
+        renderDashboard();
+
+        if (selectedTransaction) {
+            const refreshed = transactions.find(
+                t => Number(t.transaction_id) === Number(selectedTransaction.transaction_id)
+            );
+
+            if (refreshed) {
+                selectReceipt(refreshed);
+            } else {
+                selectedTransaction = null;
+                $("receiptDetails").textContent = "No transaction selected.";
+                $("downloadReceipt").disabled = true;
+            }
+        }
+
+    } catch (error) {
+        message("historyMessage", error.message, true);
+        $("historyResult").textContent = "";
+    }
+}
+
+function renderDashboard() {
+    $("totalTransactions").textContent = transactions.length;
+
+    $("completedTransactions").textContent =
+        transactions.filter(t => t.status === "COMPLETED").length;
+
+    $("pendingTransactions").textContent =
+        transactions.filter(t => ["PENDING", "PROCESSING"].includes(t.status)).length;
+
+    const total = transactions.reduce(
+        (sum, t) => sum + Number(t.source_amount || 0), 0
+    );
+
+    $("totalAmount").textContent = "₹" + total.toFixed(2);
+}
+
+function renderHistory() {
+    const query = $("searchId").value.trim();
+    const status = $("statusFilter").value;
+    const currency = $("currencyFilter").value;
+
+    const filtered = transactions.filter(t =>
+        (!query || String(t.transaction_id).includes(query)) &&
+        (!status || t.status === status) &&
+        (!currency || t.destination_currency === currency)
+    );
+
+    const output = $("historyResult");
+    output.replaceChildren();
+
+    if (!filtered.length) {
+        output.textContent = transactions.length
+            ? "No matching transactions found."
+            : "No transactions found.";
+        return;
+    }
+
+    const table = document.createElement("table");
+    const thead = document.createElement("thead");
+    const header = document.createElement("tr");
+
+    ["ID", "Amount (INR)", "Currency", "Converted Amount",
+     "Fee (INR)", "Status", "Date", "Receipt"].forEach(name => {
+        const th = document.createElement("th");
+        th.textContent = name;
+        header.appendChild(th);
+    });
+
+    thead.appendChild(header);
+    table.appendChild(thead);
+
+    const tbody = document.createElement("tbody");
+
+    filtered.forEach(t => {
+        const tr = document.createElement("tr");
+
+        const values = [
+            t.transaction_id,
+            t.source_amount,
+            t.destination_currency,
+            t.converted_amount,
+            t.fee_amount,
+            t.status,
+            t.created_at
+        ];
+
+        values.forEach(value => {
+            const td = document.createElement("td");
+            td.textContent = value == null ? "-" : String(value);
+            tr.appendChild(td);
+        });
+
+        const action = document.createElement("td");
+        const btn = document.createElement("button");
+
+        btn.type = "button";
+        btn.textContent = "Select";
+        btn.onclick = () => selectReceipt(t);
+
+        action.appendChild(btn);
+        tr.appendChild(action);
+        tbody.appendChild(tr);
+    });
+
+    table.appendChild(tbody);
+
+    const wrapper = document.createElement("div");
+    wrapper.className = "table-wrap";
+    wrapper.appendChild(table);
+    output.appendChild(wrapper);
+}
+
+function selectReceipt(t) {
+    selectedTransaction = t;
+
+    $("receiptDetails").textContent =
+        `Transaction ID: ${t.transaction_id} | Amount: INR ${t.source_amount} | Currency: ${t.destination_currency} | Converted: ${t.converted_amount} | Fee: INR ${t.fee_amount ?? "-"} | Status: ${t.status} | Date: ${t.created_at ?? "-"}`;
+
+    $("downloadReceipt").disabled = false;
+    message("receiptMessage", "");
+}
+
+async function downloadReceipt(transactionId) {
+    if (!currentUser) {
+        message("receiptMessage", "Please log in first.", true);
+        return;
+    }
+
+    if (!transactionId) {
+        message("receiptMessage", "Please select a transaction first.", true);
+        return;
+    }
+
+    const button = $("downloadReceipt");
+    button.disabled = true;
+    button.textContent = "Preparing PDF...";
+
+    try {
+        const response = await fetch(
+            `/api/receipt/${encodeURIComponent(transactionId)}`,
+            {credentials: "same-origin"}
+        );
+
+        if (!response.ok) {
+            let errorMessage = "Receipt download failed.";
+
+            try {
+                const errorData = await response.json();
+                errorMessage = errorData.error || errorMessage;
+            } catch (_) {}
+
+            throw new Error(errorMessage);
+        }
+
+        const pdfBlob = await response.blob();
+
+        if (pdfBlob.size === 0) {
+            throw new Error("The receipt PDF is empty.");
+        }
+
+        const pdfUrl = URL.createObjectURL(pdfBlob);
+        const link = document.createElement("a");
+
+        link.href = pdfUrl;
+        link.download = `SmartCross_Receipt_${transactionId}.pdf`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+
+        setTimeout(() => URL.revokeObjectURL(pdfUrl), 1000);
+
+        message("receiptMessage", "PDF receipt downloaded successfully.");
+
+    } catch (error) {
+        message("receiptMessage", error.message, true);
+
+    } finally {
+        button.disabled = !selectedTransaction;
+        button.textContent = "Download Receipt (.pdf)";
+    }
+}
+
+$("downloadReceipt").onclick = () => {
+    if (selectedTransaction) {
+        downloadReceipt(selectedTransaction.transaction_id);
+    } else {
+        message("receiptMessage", "Select a transaction from history first.", true);
+    }
+};
+
+$("historyButton").onclick = loadHistory;
+
+$("refreshDashboard").onclick = async () => {
+    await loadHistory();
+    await loadWallet();
+};
+
+$("searchId").addEventListener("input", renderHistory);
+$("statusFilter").addEventListener("change", renderHistory);
+$("currencyFilter").addEventListener("change", renderHistory);
+
+$("clearFilters").onclick = () => {
+    $("searchId").value = "";
+    $("statusFilter").value = "";
+    $("currencyFilter").value = "";
+    renderHistory();
+};
+
+(async function restoreSession() {
+    try {
+        const data = await api("/api/me");
+
+        if (data.logged_in && data.user) {
+            setLoggedIn(data.user);
+        } else {
+            setLoggedOut();
+        }
+    } catch (error) {
+        setLoggedOut();
+    }
+})();
+</script>
+</body>
+</html>
